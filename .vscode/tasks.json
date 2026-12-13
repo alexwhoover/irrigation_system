@@ -18,6 +18,67 @@
             }
         },
         {
+            "label": "Run Unit Tests",
+            "detail": "Configure, build and run the host (PC) doctest suite in tests/",
+            "type": "process",
+            "command": "${workspaceFolder}/tests/build/unit_tests.exe",
+            "dependsOn": ["Unit Tests: Configure", "Unit Tests: Build"],
+            "dependsOrder": "sequence",
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true
+            },
+            "problemMatcher": {
+                "owner": "doctest",
+                "fileLocation": "absolute",
+                "pattern": {
+                    "regexp": "^(.*):(\\d+): (ERROR|FATAL ERROR): (.*)$",
+                    "file": 1,
+                    "line": 2,
+                    "severity": 3,
+                    "message": 4
+                }
+            }
+        },
+        {
+            "label": "Unit Tests: Configure",
+            "hide": true,
+            "type": "process",
+            "command": "${env:USERPROFILE}/.pico-sdk/cmake/v4.3.4/bin/cmake.exe",
+            "args": [
+                "-S", "${workspaceFolder}/tests",
+                "-B", "${workspaceFolder}/tests/build",
+                "-G", "Ninja",
+                "-DCMAKE_MAKE_PROGRAM=${env:USERPROFILE}/.pico-sdk/ninja/v1.13.2/ninja.exe",
+                "-DCMAKE_CXX_COMPILER=g++"
+            ],
+            "presentation": {
+                "reveal": "silent",
+                "panel": "dedicated"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Unit Tests: Build",
+            "hide": true,
+            "type": "process",
+            "command": "${env:USERPROFILE}/.pico-sdk/cmake/v4.3.4/bin/cmake.exe",
+            "args": ["--build", "${workspaceFolder}/tests/build"],
+            "presentation": {
+                "reveal": "silent",
+                "panel": "dedicated"
+            },
+            "problemMatcher": {
+                "base": "$gcc",
+                "fileLocation": "absolute"
+            }
+        },
+        {
             "label": "Run Project",
             "type": "process",
             "command": "${env:HOME}/.pico-sdk/picotool/2.3.1/picotool/picotool",
