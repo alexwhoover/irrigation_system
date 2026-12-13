@@ -1,0 +1,57 @@
+# Build output (firmware build/ and host tests/build/)
+build/
+cmake-build-*/
+out/
+
+# Firmware artifacts, in case any land outside build/
+*.uf2
+*.elf
+*.bin
+*.hex
+*.dis
+*.map
+
+# Compiled objects / executables
+*.o
+*.obj
+*.a
+*.lib
+*.exe
+*.dll
+
+# CMake files generated outside a build dir
+CMakeCache.txt
+CMakeFiles/
+CMakeUserPresets.json
+compile_commands.json
+
+# Docs (kept locally, not versioned)
+docs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Serial captures / logs
+*.log
+*.csv
+
+# Editors: keep the Pico extension's shared .vscode config, ignore the rest
+.vscode/*
+!.vscode/c_cpp_properties.json
+!.vscode/cmake-kits.json
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/tasks.json
+.vs/
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
