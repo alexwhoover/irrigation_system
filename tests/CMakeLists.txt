@@ -19,10 +19,12 @@ add_executable(unit_tests
         test_PlantProfiles.cpp
         test_CsvReporter.cpp
         test_RoundedAverage.cpp
+        test_JsonFormatter.cpp
         FailHost.cpp
         # Platform-neutral sources under test
         ${PROJECT_ROOT}/src/MoistureSensor.cpp
         ${PROJECT_ROOT}/src/CsvReporter.cpp
+        ${PROJECT_ROOT}/src/JsonFormatter.cpp
         )
 
 target_include_directories(unit_tests PRIVATE

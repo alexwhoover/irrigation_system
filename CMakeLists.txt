@@ -40,6 +40,7 @@ add_executable(irrigation_system
         src/PicoAdcInput.cpp
         src/MoistureSensor.cpp
         src/CsvReporter.cpp
+        src/JsonFormatter.cpp
         src/Fail.cpp
         )
 
