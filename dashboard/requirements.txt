@@ -3,3 +3,5 @@ gunicorn>=23
 whitenoise>=6.9
 paho-mqtt>=2.1,<3
 Pillow>=11
+# Time-zone rules for TIME_ZONE; the slim Docker image has no system zoneinfo.
+tzdata

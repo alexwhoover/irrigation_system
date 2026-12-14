@@ -1,8 +1,11 @@
 FROM python:3.12-slim
 
+# PYTHONTZPATH empty: take time-zone rules only from the pip "tzdata" package
+# (kept up to date, same on every machine).
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    DATA_DIR=/data
+    DATA_DIR=/data \
+    PYTHONTZPATH=
 
 WORKDIR /app
 
