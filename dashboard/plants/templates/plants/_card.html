@@ -7,28 +7,35 @@
         <div class="photo photo-empty">Photo</div>
       {% endif %}
       <div class="card-info">
-        <div class="title-row">
-          <div class="title">
-            <h3>{{ card.name }}</h3>
-            {% if card.stale %}
-              <p class="stale">{% if plant.last_reading_at %}No reading for {{ plant.last_reading_at|timesince }}{% else %}No readings yet{% endif %}</p>
-            {% endif %}
-          </div>
-          {% if plant.needs_water %}
-            <svg class="status-icon" width="40" height="40" viewBox="0 0 32 32" fill="none" stroke="#C8641A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Needs water"><title>Needs water</title><path d="M10 13h12v11a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z" fill="#FCE3CC"/><path d="M22 15h2a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3h-2"/><path d="M13 13a3 3 0 0 1 6 0"/><path d="M10 20 4.5 11.5"/><path d="M2.5 13l4-3"/><path d="M2.5 15v2M5 17.5v2M2 20.5v1.5"/></svg>
-          {% else %}
-            <svg class="status-icon" width="40" height="40" viewBox="0 0 32 32" fill="none" stroke="#C5CCC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="No water needed"><title>No water needed</title><path d="M10 13h12v11a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z"/><path d="M22 15h2a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3h-2"/><path d="M13 13a3 3 0 0 1 6 0"/><path d="M10 20 4.5 11.5"/><path d="M2.5 13l4-3"/></svg>
+        <div class="title">
+          <h3>{{ card.name }}</h3>
+          {% if card.stale %}
+            <p class="stale">{% if plant.last_reading_at %}No reading for {{ plant.last_reading_at|timesince }}{% else %}No readings yet{% endif %}</p>
           {% endif %}
         </div>
 
-        <div class="stats">
+        <div class="reading">
           <span class="pct{% if plant.needs_water %} pct-dry{% endif %}">{% if plant.moisture_pct is not None %}{{ plant.moisture_pct|floatformat:0 }}%{% else %}&ndash;{% endif %}</span>
-          <span class="meta">
-            {% if plant.voltage is not None %}{{ plant.voltage|floatformat:2 }} V{% endif %}
-            {% if plant.min_pct is not None %} &middot; Min {{ plant.min_pct|floatformat:0 }}%{% endif %}
-            {% if plant.target_pct is not None %} &middot; Ideal {{ plant.target_pct|floatformat:0 }}%{% endif %}
-          </span>
+          {% if plant.moisture_pct is not None %}
+            {% if plant.needs_water %}
+              <span class="status status-dry"><svg width="18" height="18" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13h12v11a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z"/><path d="M22 15h2a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3h-2"/><path d="M13 13a3 3 0 0 1 6 0"/><path d="M10 20 4.5 11.5"/><path d="M2.5 13l4-3"/><path d="M2.5 15v2M5 17.5v2M2 20.5v1.5"/></svg>Needs water</span>
+            {% else %}
+              <span class="status status-ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>Doing well</span>
+            {% endif %}
+          {% endif %}
         </div>
+
+        {% if card.gauge %}
+          <div class="gauge-block">
+            <div class="gauge" role="img" aria-label="Moisture {{ plant.moisture_pct|floatformat:0 }}%{% if card.gauge.ideal %}, ideal {{ plant.min_pct|floatformat:0 }} to {{ plant.target_pct|floatformat:0 }}%{% endif %}">
+              {% if card.gauge.ideal %}<span class="gauge-ideal" style="left: {{ card.gauge.ideal.left|stringformat:'.1f' }}%; width: {{ card.gauge.ideal.width|stringformat:'.1f' }}%"></span>{% endif %}
+              <span class="gauge-marker{% if plant.needs_water %} gauge-marker-dry{% endif %}" style="left: {{ card.gauge.value|stringformat:'.1f' }}%"></span>
+            </div>
+            {% if card.gauge.ideal %}
+              <p class="gauge-caption">Ideal {{ plant.min_pct|floatformat:0 }}&ndash;{{ plant.target_pct|floatformat:0 }}%</p>
+            {% endif %}
+          </div>
+        {% endif %}
       </div>
     </div>
     {# Contents of the pop-up; copied into the dialog when the card is clicked. #}
@@ -38,24 +45,36 @@
         <h2 id="dialog-title">{{ card.name }}</h2>
         <button type="button" class="dialog-close" aria-label="Close">&times;</button>
       </div>
-      <p class="dialog-meta">
-        {% if plant.moisture_pct is not None %}<strong class="{% if plant.needs_water %}pct-dry{% endif %}">{{ plant.moisture_pct|floatformat:0 }}%</strong> now{% endif %}
-        {% if plant.voltage is not None %} &middot; {{ plant.voltage|floatformat:2 }} V{% endif %}
-        {% if plant.min_pct is not None %} &middot; Min {{ plant.min_pct|floatformat:0 }}%{% endif %}
-        {% if plant.target_pct is not None %} &middot; Ideal {{ plant.target_pct|floatformat:0 }}%{% endif %}
-        {% if plant.needs_water %} &middot; Needs water{% endif %}
-        {% if plant.last_reading_at %} &middot; updated {{ plant.last_reading_at|timesince }} ago{% endif %}
-      </p>
-
-      <div class="range-buttons" role="group" aria-label="Time range">
-        <button type="button" class="range-button" data-range="day" aria-pressed="false">1 day</button>
-        <button type="button" class="range-button" data-range="week" aria-pressed="true">1 week</button>
-        <button type="button" class="range-button" data-range="month" aria-pressed="false">1 month</button>
+      <div class="stat-tiles">
+        <div class="stat-tile">
+          <span class="stat-label">Now</span>
+          <span class="stat-value{% if plant.needs_water %} pct-dry{% endif %}">{% if plant.moisture_pct is not None %}{{ plant.moisture_pct|floatformat:0 }}%{% else %}&ndash;{% endif %}</span>
+          {% if plant.moisture_pct is not None %}<span class="stat-note{% if plant.needs_water %} pct-dry{% endif %}">{% if plant.needs_water %}Needs water{% else %}Doing well{% endif %}</span>{% endif %}
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">Ideal range</span>
+          <span class="stat-value">{% if plant.min_pct is not None and plant.target_pct is not None %}{{ plant.min_pct|floatformat:0 }}&ndash;{{ plant.target_pct|floatformat:0 }}%{% else %}&ndash;{% endif %}</span>
+          {% if plant.min_pct is not None %}<span class="stat-note">Water below {{ plant.min_pct|floatformat:0 }}%</span>{% endif %}
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">Updated</span>
+          <span class="stat-value stat-value-small">{% if plant.last_reading_at %}{{ plant.last_reading_at|timesince }} ago{% else %}never{% endif %}</span>
+          {% if plant.voltage is not None %}<span class="stat-note">Sensor {{ plant.voltage|floatformat:2 }} V</span>{% endif %}
+        </div>
       </div>
 
-      <div class="chart-slot" data-chart-url="{% url 'plant_chart' plant.pk %}">
-        {% include "plants/_chart.html" with chart=card.chart %}
-      </div>
+      <section class="chart-panel">
+        <div class="chart-panel-head">
+          <div class="range-buttons" role="group" aria-label="Time range">
+            <button type="button" class="range-button" data-range="day" aria-pressed="false">1 day</button>
+            <button type="button" class="range-button" data-range="week" aria-pressed="true">1 week</button>
+            <button type="button" class="range-button" data-range="month" aria-pressed="false">1 month</button>
+          </div>
+        </div>
+        <div class="chart-slot" data-chart-url="{% url 'plant_chart' plant.pk %}">
+          {% include "plants/_chart.html" with chart=card.chart %}
+        </div>
+      </section>
     </template>
   </article>
 {% endwith %}

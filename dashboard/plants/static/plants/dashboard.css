@@ -1,5 +1,5 @@
-/* Started from docs/dashboard_mockup.html; since customised (header band,
-   rounded cards, framed photos, history graph in a pop-up dialog). */
+/* Started from docs/dashboard_mockup.html; since customised (header band, grey
+   cards with a moisture gauge, framed photos, history graph in a pop-up). */
 
 body {
   margin: 0;
@@ -51,7 +51,7 @@ a:hover { color: #13251B; }
 
 /* ---- Cards (tap/click to open the history graph) ---- */
 .card {
-  background: #FFFFFF;
+  background: #F5F7F4;  /* light grey shading */
   border: 2px solid #E3E8E2;
   border-radius: 16px;
   padding: 24px;
@@ -100,17 +100,10 @@ a:hover { color: #13251B; }
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-.title-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-self: center;  /* text block centred beside the taller photo */
 }
 
 .title {
-  flex: 1;
-  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -127,23 +120,69 @@ a:hover { color: #13251B; }
   color: #A3480B;
 }
 
-.status-icon { flex: none; }
-
-.stats {
+.reading {
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 14px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 .pct {
-  font-size: 40px;
-  font-weight: 500;
+  font-size: 44px;
+  font-weight: 600;
   line-height: 1;
-  color: #13251B;
+  letter-spacing: -0.02em;
+  color: #1D5C37;
 }
 .pct-dry { color: #A3480B; }
-.meta {
+
+/* Status pill under the percentage. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px 4px 8px;
+  border-radius: 999px;
   font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.status svg { flex: none; }
+.status-dry { background: #FCE3CC; color: #A3480B; }
+.status-ok { background: #DDEFE2; color: #1D5C37; }
+
+/* Moisture bar: 0-100 %, ideal zone shaded, marker at the current value. */
+.gauge-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gauge {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: #E1E6E0;
+}
+.gauge-ideal {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: #9FD3AE;
+}
+.gauge-marker {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #2D7A4B;
+  box-shadow: 0 0 0 3px #F5F7F4;  /* ring in the card colour */
+  transform: translate(-50%, -50%);
+}
+.gauge-marker-dry { background: #C8641A; }
+.gauge-caption {
+  margin: 0;
+  font-size: 12px;
   color: #5E6E63;
 }
 
@@ -192,14 +231,54 @@ a:hover { color: #13251B; }
   cursor: pointer;
 }
 .dialog-close:hover { background: #EEF3EE; }
-.dialog-meta {
-  margin: 0;
-  font-size: 14px;
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.stat-tile {
+  background: #F5F7F4;
+  border: 1px solid #E3E8E2;
+  border-radius: 12px;
+  padding: 12px 14px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stat-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: #5E6E63;
 }
+.stat-value {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #13251B;
+}
+.stat-value.pct-dry { color: #A3480B; }
+.stat-value-small { font-size: 18px; line-height: 1.6; }
+.stat-note { font-size: 12px; color: #5E6E63; }
+.stat-note.pct-dry { color: #A3480B; font-weight: 600; }
+
+.chart-panel {
+  border: 1px solid #E3E8E2;
+  border-radius: 14px;
+  padding: 14px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.chart-panel-head {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .range-buttons {
   display: inline-flex;
-  align-self: flex-start;
   padding: 3px;
   gap: 2px;
   background: #EEF3EE;
@@ -223,9 +302,6 @@ a:hover { color: #13251B; }
   color: #FFFFFF;
 }
 .range-button:focus:not(:focus-visible) { outline: none; }
-
-.dialog-meta strong { color: #13251B; font-size: 18px; font-weight: 600; }
-.dialog-meta .pct-dry { color: #A3480B; }
 
 .chart {
   display: flex;
@@ -277,19 +353,6 @@ a:hover { color: #13251B; }
   line-height: 14px;
   color: #5E6E63;
 }
-.legend {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  font-size: 12px;
-  color: #5E6E63;
-}
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.swatch { display: inline-block; width: 18px; height: 10px; }
-.swatch-band { background: #E3F1E7; border: 1px solid #C9E2D0; }
-.swatch-min { height: 0; border-top: 2px dashed #C8641A; }
-.swatch-line { height: 0; border-top: 3px solid #2D7A4B; }
 .no-history { margin: 0; color: #5E6E63; font-size: 14px; }
 
 .notice {
@@ -315,7 +378,24 @@ a:hover { color: #13251B; }
   .card-top { gap: 12px; }
   .photo { width: 120px; }  /* 120 x 160 for a portrait photo */
   .title h3 { font-size: 17px; }
-  .pct { font-size: 34px; }
+  .pct { font-size: 36px; }
+  .card-info { gap: 10px; }
+  .stat-tiles { gap: 6px; }
+  .stat-tile { padding: 10px; }
+  .stat-label { font-size: 11px; letter-spacing: 0.02em; }
+  .stat-value { font-size: 22px; }
+  .stat-value-small { font-size: 14px; line-height: 1.4; }
+  .chart-panel { padding: 10px 10px 8px; }
+  /* Phones: Now + Ideal side by side, Updated as one full-width line. */
+  .stat-tiles { grid-template-columns: 1fr 1fr; }
+  .stat-tile:last-child {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+  }
+  .stat-tile:last-child .stat-note { margin-left: auto; }
   .dialog-body { padding: 18px 16px 20px; }
   .chart-area { height: 180px; }
 }

@@ -170,10 +170,13 @@ class DashboardViewTests(TestCase):
         response = self.client.get(reverse("dashboard"))
         self.assertContains(response, "Fiddle Leaf Fig")
         self.assertContains(response, "28%")
-        self.assertContains(response, "2.42 V")
-        self.assertContains(response, "Min 30%")
-        self.assertContains(response, "Ideal 55%")
-        self.assertContains(response, 'aria-label="Needs water"')
+        self.assertContains(response, "Sensor 2.42 V")
+        self.assertContains(response, "Ideal 30&ndash;55%")
+        self.assertContains(response, "Water below 30%")
+        self.assertContains(response, '<span class="status status-dry">', html=False)
+        # Gauge: ideal zone 30-55 %, marker at the current 28.4 %.
+        self.assertContains(response, 'style="left: 30.0%; width: 25.0%"')
+        self.assertContains(response, 'class="gauge-marker gauge-marker-dry" style="left: 28.4%"')
         self.assertContains(response, 'class="dot"')
         self.assertNotContains(response, "No reading for")
 
@@ -404,3 +407,27 @@ class RangeTests(TestCase):
             Reading.objects.create(plant=self.plant, received_at=now - timedelta(minutes=minutes),
                                    moisture_pct=30.0, voltage=2.0, needs_water=False)
         self.assertContains(self.chart("day"), "<path d=\"M")
+
+
+@override_settings(STALE_AFTER_SECONDS=120, HISTORY_INTERVAL_SECONDS=60)
+class CardLayoutTests(TestCase):
+    def test_happy_plant_has_green_status_and_no_voltage_on_card(self):
+        ingest_readings("pico1", payload(sensor(pct=50, v=1.9, needs_water=False)), timezone.now())
+        content = self.client.get(reverse("dashboard")).content.decode()
+        card = content[content.index('<article class="card"'):content.index('<template class="card-history">')]
+        self.assertIn("Doing well", card)
+        self.assertIn('class="gauge-marker" style="left: 50.0%"', card)
+        self.assertNotIn(" V", card)  # voltage only in the pop-up
+
+    def test_gauge_values_are_clamped(self):
+        ingest_readings("pico1", payload(sensor(pct=120, min_pct=-5, target_pct=150)), timezone.now())
+        response = self.client.get(reverse("dashboard"))
+        self.assertContains(response, 'style="left: 100.0%"')
+        self.assertContains(response, 'style="left: 0.0%; width: 100.0%"')
+
+    def test_graph_has_no_legend(self):
+        ingest_readings("pico1", payload(sensor()), timezone.now())
+        plant = Plant.objects.get()
+        response = self.client.get(reverse("plant_chart", args=[plant.pk]), {"range": "week"})
+        self.assertNotContains(response, "legend")
+        self.assertNotContains(self.client.get(reverse("dashboard")), 'class="legend"')

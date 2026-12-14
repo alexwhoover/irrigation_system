@@ -59,11 +59,24 @@ def _chart(plant, now, range_key):
     }
 
 
+def _gauge(plant):
+    """Positions (0-100 %) for the moisture bar on the card, or None."""
+    if plant.moisture_pct is None:
+        return None
+    clamp = lambda pct: max(0.0, min(100.0, pct))
+    gauge = {"value": clamp(plant.moisture_pct), "ideal": None}
+    if plant.min_pct is not None and plant.target_pct is not None:
+        lo, hi = clamp(plant.min_pct), clamp(plant.target_pct)
+        gauge["ideal"] = {"left": lo, "width": max(0.0, hi - lo)}
+    return gauge
+
+
 def _card(plant, now):
     return {
         "plant": plant,
         "name": plant.display_name,
         "stale": _is_stale(plant, now),
+        "gauge": _gauge(plant),
         # Default graph, rendered up front so the pop-up opens instantly.
         "chart": _chart(plant, now, charts.DEFAULT_RANGE),
     }

@@ -30,13 +30,7 @@
   <div class="axis" aria-hidden="true"><span>{{ chart.range_label }}</span><span>Now</span></div>
 </div>
 
-{% if chart.line %}
-  <p class="legend">
-    <span><i class="swatch swatch-line"></i>Moisture (average)</span>
-    <span><i class="swatch swatch-band"></i>Ideal range</span>
-    <span><i class="swatch swatch-min"></i>Needs water below</span>
-  </p>
-{% else %}
+{% if not chart.line %}
   <p class="no-history">No readings in this period yet.</p>
 {% endif %}
 {% endwith %}
