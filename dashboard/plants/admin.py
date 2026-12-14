@@ -1,6 +1,21 @@
+from django import forms
 from django.contrib import admin
+from django.core.files.uploadedfile import UploadedFile
 
 from .models import Device, Plant, Reading
+from .photos import shrink_photo
+
+
+class PlantAdminForm(forms.ModelForm):
+    class Meta:
+        model = Plant
+        fields = "__all__"
+
+    def clean_photo(self):
+        photo = self.cleaned_data.get("photo")
+        if isinstance(photo, UploadedFile):  # a new upload, not the existing file
+            return shrink_photo(photo)
+        return photo
 
 
 @admin.register(Device)
@@ -11,6 +26,7 @@ class DeviceAdmin(admin.ModelAdmin):
 
 @admin.register(Plant)
 class PlantAdmin(admin.ModelAdmin):
+    form = PlantAdminForm
     list_display = ["display_name", "device", "sensor_id", "moisture_pct", "needs_water",
                     "last_reading_at", "show_on_dashboard"]
     list_filter = ["device", "needs_water", "show_on_dashboard"]

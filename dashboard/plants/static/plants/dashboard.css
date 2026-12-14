@@ -58,25 +58,43 @@ h1 svg { flex: none; }
   gap: 20px;
 }
 
-.card-head {
+/* Photo on the left; name, status and numbers beside it; chart full width below. */
+.card-top {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  align-items: flex-start;
+  gap: 16px;
 }
 
+/* Fixed width, natural height: photos are never cropped. iPhone portrait
+   shots (3:4) come out 120 x 160. */
 .photo {
-  width: 72px;
-  height: 72px;
+  width: 120px;
+  height: auto;
   flex: none;
-  object-fit: cover;
+  display: block;
 }
 .photo-empty {
+  aspect-ratio: 3 / 4;
   background: #EEF3EE;
   color: #5E7465;
   font-size: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.card-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .title {
@@ -169,7 +187,8 @@ h1 svg { flex: none; }
   h1 { font-size: 24px; gap: 8px; }
   .grid { grid-template-columns: 1fr; gap: 12px; }
   .card { padding: 16px; gap: 16px; }
-  .photo { width: 56px; height: 56px; }
+  .card-top { gap: 12px; }
+  .photo { width: 96px; }
   .title h3 { font-size: 17px; }
   .pct { font-size: 34px; }
   .chart-area { height: 72px; }

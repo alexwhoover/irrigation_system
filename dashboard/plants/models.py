@@ -29,7 +29,10 @@ class Plant(models.Model):
     device = models.ForeignKey(Device, on_delete=models.CASCADE, related_name="plants")
     sensor_id = models.CharField(max_length=64, help_text="Sensor name from the firmware, e.g. sensor0.")
     name = models.CharField(max_length=100, blank=True, help_text="Shown on the dashboard. Defaults to the sensor name.")
-    photo = models.ImageField(upload_to="plants/", blank=True)
+    photo = models.ImageField(
+        upload_to="plants/", blank=True,
+        help_text="Portrait photos work best (e.g. iPhone vertical). Shown uncropped.",
+    )
     show_on_dashboard = models.BooleanField(default=True)
 
     # Latest values, as reported by the firmware.

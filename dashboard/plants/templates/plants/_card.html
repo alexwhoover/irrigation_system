@@ -1,52 +1,56 @@
 {% with plant=card.plant %}
-<article class="card">
-  <div class="card-head">
-    {% if plant.photo %}
-      <img class="photo" src="{{ plant.photo.url }}" alt="">
-    {% else %}
-      <div class="photo photo-empty">Photo</div>
-    {% endif %}
-    <div class="title">
-      <h3>{{ card.name }}</h3>
-      {% if card.stale %}
-        <p class="stale">{% if plant.last_reading_at %}No reading for {{ plant.last_reading_at|timesince }}{% else %}No readings yet{% endif %}</p>
+  <article class="card">
+    <div class="card-top">
+      {% if plant.photo %}
+        <img class="photo" src="{{ plant.photo.url }}" alt="Photo of {{ card.name }}">
+      {% else %}
+        <div class="photo photo-empty">Photo</div>
       {% endif %}
-    </div>
-    {% if plant.needs_water %}
-      <svg class="status-icon" width="40" height="40" viewBox="0 0 32 32" fill="none" stroke="#C8641A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Needs water"><title>Needs water</title><path d="M10 13h12v11a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z" fill="#FCE3CC"/><path d="M22 15h2a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3h-2"/><path d="M13 13a3 3 0 0 1 6 0"/><path d="M10 20 4.5 11.5"/><path d="M2.5 13l4-3"/><path d="M2.5 15v2M5 17.5v2M2 20.5v1.5"/></svg>
-    {% else %}
-      <svg class="status-icon" width="40" height="40" viewBox="0 0 32 32" fill="none" stroke="#C5CCC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="No water needed"><title>No water needed</title><path d="M10 13h12v11a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z"/><path d="M22 15h2a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3h-2"/><path d="M13 13a3 3 0 0 1 6 0"/><path d="M10 20 4.5 11.5"/><path d="M2.5 13l4-3"/></svg>
-    {% endif %}
-  </div>
+      <div class="card-info">
+        <div class="title-row">
+          <div class="title">
+            <h3>{{ card.name }}</h3>
+            {% if card.stale %}
+              <p class="stale">{% if plant.last_reading_at %}No reading for {{ plant.last_reading_at|timesince }}{% else %}No readings yet{% endif %}</p>
+            {% endif %}
+          </div>
+          {% if plant.needs_water %}
+            <svg class="status-icon" width="40" height="40" viewBox="0 0 32 32" fill="none" stroke="#C8641A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Needs water"><title>Needs water</title><path d="M10 13h12v11a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z" fill="#FCE3CC"/><path d="M22 15h2a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3h-2"/><path d="M13 13a3 3 0 0 1 6 0"/><path d="M10 20 4.5 11.5"/><path d="M2.5 13l4-3"/><path d="M2.5 15v2M5 17.5v2M2 20.5v1.5"/></svg>
+          {% else %}
+            <svg class="status-icon" width="40" height="40" viewBox="0 0 32 32" fill="none" stroke="#C5CCC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="No water needed"><title>No water needed</title><path d="M10 13h12v11a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z"/><path d="M22 15h2a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3h-2"/><path d="M13 13a3 3 0 0 1 6 0"/><path d="M10 20 4.5 11.5"/><path d="M2.5 13l4-3"/></svg>
+          {% endif %}
+        </div>
 
-  <div class="stats">
-    <span class="pct{% if plant.needs_water %} pct-dry{% endif %}">{% if plant.moisture_pct is not None %}{{ plant.moisture_pct|floatformat:0 }}%{% else %}&ndash;{% endif %}</span>
-    <span class="meta">
-      {% if plant.voltage is not None %}{{ plant.voltage|floatformat:2 }} V{% endif %}
-      {% if plant.min_pct is not None %} &middot; Min {{ plant.min_pct|floatformat:0 }}%{% endif %}
-      {% if plant.target_pct is not None %} &middot; Ideal {{ plant.target_pct|floatformat:0 }}%{% endif %}
-    </span>
-  </div>
-
-  <div class="chart">
-    <div class="chart-area">
-      <svg viewBox="0 0 336 100" preserveAspectRatio="none" role="img" aria-label="{{ card.name }} moisture over the last {{ chart_days }} days{% if plant.moisture_pct is not None %}, now {{ plant.moisture_pct|floatformat:0 }}%{% endif %}">
-        {% if card.thresholds %}
-          <rect x="0" y="{{ card.thresholds.band_y }}" width="336" height="{{ card.thresholds.band_h }}" fill="#E3F1E7"/>
-        {% endif %}
-        <line x1="0" x2="336" y1="100" y2="100" stroke="#E3E8E2" stroke-width="1" vector-effect="non-scaling-stroke"/>
-        {% if card.thresholds %}
-          <line x1="0" x2="336" y1="{{ card.thresholds.min_y }}" y2="{{ card.thresholds.min_y }}" stroke="#C8641A" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
-        {% endif %}
-        {% if card.line %}
-          <path d="{{ card.line }}" fill="none" stroke="#2D7A4B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-        {% endif %}
-      </svg>
-      {% if card.dot_top is not None %}
-        <span class="dot" style="top: calc({{ card.dot_top|stringformat:'.1f' }}% - 4px)"></span>
-      {% endif %}
+        <div class="stats">
+          <span class="pct{% if plant.needs_water %} pct-dry{% endif %}">{% if plant.moisture_pct is not None %}{{ plant.moisture_pct|floatformat:0 }}%{% else %}&ndash;{% endif %}</span>
+          <span class="meta">
+            {% if plant.voltage is not None %}{{ plant.voltage|floatformat:2 }} V{% endif %}
+            {% if plant.min_pct is not None %} &middot; Min {{ plant.min_pct|floatformat:0 }}%{% endif %}
+            {% if plant.target_pct is not None %} &middot; Ideal {{ plant.target_pct|floatformat:0 }}%{% endif %}
+          </span>
+        </div>
+      </div>
     </div>
-    <div class="axis" aria-hidden="true"><span>{{ chart_days }} days ago</span><span>Now</span></div>
-  </div>
-</article>
+
+    <div class="chart">
+      <div class="chart-area">
+        <svg viewBox="0 0 336 100" preserveAspectRatio="none" role="img" aria-label="{{ card.name }} moisture over the last {{ chart_days }} days{% if plant.moisture_pct is not None %}, now {{ plant.moisture_pct|floatformat:0 }}%{% endif %}">
+          {% if card.thresholds %}
+            <rect x="0" y="{{ card.thresholds.band_y }}" width="336" height="{{ card.thresholds.band_h }}" fill="#E3F1E7"/>
+          {% endif %}
+          <line x1="0" x2="336" y1="100" y2="100" stroke="#E3E8E2" stroke-width="1" vector-effect="non-scaling-stroke"/>
+          {% if card.thresholds %}
+            <line x1="0" x2="336" y1="{{ card.thresholds.min_y }}" y2="{{ card.thresholds.min_y }}" stroke="#C8641A" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+          {% endif %}
+          {% if card.line %}
+            <path d="{{ card.line }}" fill="none" stroke="#2D7A4B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+          {% endif %}
+        </svg>
+        {% if card.dot_top is not None %}
+          <span class="dot" style="top: calc({{ card.dot_top|stringformat:'.1f' }}% - 4px)"></span>
+        {% endif %}
+      </div>
+      <div class="axis" aria-hidden="true"><span>{{ chart_days }} days ago</span><span>Now</span></div>
+    </div>
+  </article>
 {% endwith %}

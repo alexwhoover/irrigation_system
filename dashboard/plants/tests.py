@@ -208,3 +208,84 @@ class DashboardViewTests(TestCase):
         response = self.client.get(reverse("dashboard"), {"partial": "1"})
         self.assertContains(response, "sensor0")
         self.assertNotContains(response, "<html")
+
+
+# --- Photos -------------------------------------------------------------------
+import shutil
+import tempfile
+from io import BytesIO
+
+from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
+
+from .photos import shrink_photo
+
+
+def image_upload(size, fmt="JPEG", name="photo.jpg", orientation=None):
+    img = Image.new("RGB", size, (40, 120, 60))
+    buf = BytesIO()
+    kwargs = {}
+    if orientation:
+        exif = Image.Exif()
+        exif[0x0112] = orientation  # EXIF Orientation tag
+        kwargs["exif"] = exif
+    img.save(buf, fmt, **kwargs)
+    return SimpleUploadedFile(name, buf.getvalue())
+
+
+def size_of(file_obj):
+    file_obj.seek(0)
+    with Image.open(file_obj) as img:
+        return img.size, img.format
+
+
+class ShrinkPhotoTests(TestCase):
+    def test_iphone_portrait_is_scaled_to_600x800_jpeg(self):
+        result = shrink_photo(image_upload((3024, 4032)))
+        self.assertEqual(size_of(result), ((600, 800), "JPEG"))
+        self.assertEqual(result.name, "photo.jpg")
+
+    def test_landscape_keeps_its_shape(self):
+        result = shrink_photo(image_upload((4032, 3024)))
+        self.assertEqual(size_of(result)[0], (600, 450))
+
+    def test_small_photo_is_not_enlarged(self):
+        result = shrink_photo(image_upload((300, 400)))
+        self.assertEqual(size_of(result)[0], (300, 400))
+
+    def test_exif_rotation_is_applied(self):
+        # Stored sideways (landscape pixels) with "rotate 90" metadata, as phones do.
+        result = shrink_photo(image_upload((400, 300), orientation=6))
+        self.assertEqual(size_of(result)[0], (300, 400))
+
+    def test_png_is_converted_to_jpeg(self):
+        result = shrink_photo(image_upload((1200, 1600), fmt="PNG", name="IMG_0001.png"))
+        self.assertEqual(size_of(result), ((600, 800), "JPEG"))
+        self.assertEqual(result.name, "IMG_0001.jpg")
+
+
+class AdminPhotoUploadTests(TestCase):
+    def setUp(self):
+        self.media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.media, ignore_errors=True)
+        self.client.force_login(User.objects.create_superuser("admin", "", "pw"))
+        ingest_readings("pico1", payload(sensor()), timezone.now())
+        self.plant = Plant.objects.get()
+
+    def test_uploaded_photo_is_stored_shrunk_and_shown_on_dashboard(self):
+        with override_settings(MEDIA_ROOT=self.media):
+            response = self.client.post(
+                reverse("admin:plants_plant_change", args=[self.plant.pk]),
+                {"name": "Dracaena", "show_on_dashboard": "on",
+                 "photo": image_upload((3024, 4032), name="IMG_1234.jpg")},
+            )
+            self.assertEqual(response.status_code, 302)
+
+            self.plant.refresh_from_db()
+            self.assertEqual(self.plant.name, "Dracaena")
+            self.assertEqual(size_of(self.plant.photo.open("rb"))[0], (600, 800))
+            self.plant.photo.close()
+
+            page = self.client.get(reverse("dashboard"))
+            self.assertContains(page, f'src="{self.plant.photo.url}"')
