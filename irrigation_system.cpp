@@ -24,7 +24,7 @@ constexpr uint32_t kWatchdogTimeoutMs = 10000;
 // Measured ranges were dry 2.725-2.733 V and wet 1.165-1.185 V; these are
 // the midpoints. Give each sensor its own values if they diverge.
 constexpr float kDryVoltage = 2.729f;
-constexpr float kWetVoltage = 1.175f;
+constexpr float kWetVoltage = 1.100f;
 }  // namespace
 
 int main() {
