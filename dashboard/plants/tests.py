@@ -325,3 +325,82 @@ class DashboardLayoutTests(TestCase):
         response = self.client.get(reverse("dashboard"), {"partial": "1"})
         self.assertContains(response, '<template class="card-history">')
         self.assertNotContains(response, "<dialog")
+
+
+class BucketAverageTests(TestCase):
+    def test_averages_per_bucket_and_skips_empty_ones(self):
+        bucket = timedelta(hours=1)
+        points = [
+            (T0 + timedelta(minutes=10), 20.0),
+            (T0 + timedelta(minutes=50), 30.0),
+            (T0 + timedelta(hours=3, minutes=5), 40.0),
+        ]
+        self.assertEqual(charts.bucket_average(points, T0, bucket), [
+            (T0 + timedelta(minutes=30), 25.0),
+            (T0 + timedelta(hours=3, minutes=30), 40.0),
+        ])
+
+    def test_empty(self):
+        self.assertEqual(charts.bucket_average([], T0, timedelta(hours=1)), [])
+
+
+@override_settings(STALE_AFTER_SECONDS=120, HISTORY_INTERVAL_SECONDS=60)
+class RangeTests(TestCase):
+    """1 day / 1 week / 1 month buttons in the pop-up."""
+
+    def setUp(self):
+        ingest_readings("pico1", payload(sensor()), timezone.now())
+        self.plant = Plant.objects.get()
+
+    def chart(self, range_key=None):
+        params = {"range": range_key} if range_key else {}
+        return self.client.get(reverse("plant_chart", args=[self.plant.pk]), params)
+
+    def test_popup_has_range_buttons_and_no_hint_text(self):
+        response = self.client.get(reverse("dashboard"))
+        for key, label in (("day", "1 day"), ("week", "1 week"), ("month", "1 month")):
+            self.assertContains(response, f'data-range="{key}"')
+            self.assertContains(response, f">{label}</button>")
+        self.assertContains(response, 'data-range="week" aria-pressed="true"')
+        self.assertContains(response, f'data-chart-url="{reverse("plant_chart", args=[self.plant.pk])}"')
+        self.assertNotContains(response, "7-day history")
+
+    def test_each_range_renders_its_axis_label(self):
+        for key, label in (("day", "1 day ago"), ("week", "1 week ago"), ("month", "1 month ago")):
+            response = self.chart(key)
+            self.assertContains(response, f"<span>{label}</span>")
+            self.assertContains(response, 'viewBox="0 0 336 100"')
+            self.assertNotContains(response, "<html")
+
+    def test_default_range_is_week(self):
+        self.assertContains(self.chart(), "<span>1 week ago</span>")
+
+    def test_unknown_range_is_rejected(self):
+        self.assertEqual(self.chart("year").status_code, 400)
+
+    def test_hidden_or_missing_plant_is_404(self):
+        self.assertEqual(self.client.get(reverse("plant_chart", args=[9999])).status_code, 404)
+        Plant.objects.update(show_on_dashboard=False)
+        self.assertEqual(self.chart("day").status_code, 404)
+
+    def test_older_readings_only_show_in_the_month_view(self):
+        # Pico has been off for a while: only readings from ~2-3 weeks ago.
+        Plant.objects.update(last_reading_at=timezone.now() - timedelta(days=14))
+        old = timezone.now() - timedelta(days=20)
+        Reading.objects.all().delete()
+        for i in range(6):
+            Reading.objects.create(plant=self.plant, received_at=old + timedelta(hours=i),
+                                   moisture_pct=35.0, voltage=2.0, needs_water=False)
+
+        self.assertContains(self.chart("week"), "No readings in this period yet.")
+        month = self.chart("month")
+        self.assertNotContains(month, "No readings in this period yet.")
+        self.assertContains(month, 'stroke="#2D7A4B"')
+
+    def test_day_view_uses_raw_rows(self):
+        now = timezone.now()
+        Reading.objects.all().delete()
+        for minutes in (200, 190, 180):
+            Reading.objects.create(plant=self.plant, received_at=now - timedelta(minutes=minutes),
+                                   moisture_pct=30.0, voltage=2.0, needs_water=False)
+        self.assertContains(self.chart("day"), "<path d=\"M")

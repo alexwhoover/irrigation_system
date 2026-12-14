@@ -7,6 +7,7 @@ from plants import views
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path("plants/<int:pk>/chart/", views.plant_chart, name="plant_chart"),
     path("admin/", admin.site.urls),
     # Plant photos. Served by Django itself: fine for a home LAN dashboard
     # with a handful of small images, and avoids running a separate web server.

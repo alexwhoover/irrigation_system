@@ -52,7 +52,7 @@ a:hover { color: #13251B; }
 /* ---- Cards (tap/click to open the history graph) ---- */
 .card {
   background: #FFFFFF;
-  border: 1px solid #E3E8E2;
+  border: 2px solid #E3E8E2;
   border-radius: 16px;
   padding: 24px;
   min-width: 0;  /* never stretch the grid column on narrow phones */
@@ -60,16 +60,10 @@ a:hover { color: #13251B; }
   flex-direction: column;
   gap: 12px;
   cursor: pointer;
-  transition: box-shadow 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
-}
-.card:hover {
-  border-color: #C5D3C8;
-  box-shadow: 0 6px 18px rgba(19, 37, 27, 0.08);
-  transform: translateY(-1px);
-}
-.card:focus-visible {
-  outline: 3px solid #2D7A4B;
-  outline-offset: 2px;
+  /* No highlight when tapped/clicked: no focus outline, no hover border
+     change (hover sticks after a tap on phones), no grey tap flash on iOS. */
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Photo on the left; name, status and numbers beside it. */
@@ -80,22 +74,19 @@ a:hover { color: #13251B; }
 }
 
 /* Fixed width, natural height: photos are never cropped. iPhone portrait
-   shots (3:4) come out 120 x 160. Framed with a white mat and a border. */
+   shots (3:4) come out 150 x 200. Green border hugs the image (no gap). */
 .photo {
-  width: 120px;
+  width: 150px;
   height: auto;
   flex: none;
   display: block;
   box-sizing: content-box;
-  padding: 4px;
-  background: #FFFFFF;
-  border: 1px solid #C5D3C8;
+  border: 3px solid #2D7A4B;
   border-radius: 10px;
 }
 .photo-empty {
   aspect-ratio: 3 / 4;
   background: #EEF3EE;
-  background-clip: content-box;
   color: #5E7465;
   font-size: 11px;
   display: flex;
@@ -156,13 +147,6 @@ a:hover { color: #13251B; }
   color: #5E6E63;
 }
 
-.card-hint {
-  margin: 0;
-  align-self: flex-end;
-  font-size: 12px;
-  color: #2D7A4B;
-}
-
 /* ---- History graph pop-up ---- */
 .chart-dialog {
   width: min(760px, 94vw);
@@ -173,6 +157,7 @@ a:hover { color: #13251B; }
   box-shadow: 0 24px 60px rgba(19, 37, 27, 0.3);
   color: #13251B;
 }
+.chart-dialog:focus { outline: none; }
 .chart-dialog::backdrop {
   background: rgba(19, 37, 27, 0.45);
 }
@@ -187,7 +172,7 @@ a:hover { color: #13251B; }
   align-items: center;
   gap: 14px;
 }
-.dialog-head .photo { width: 56px; padding: 3px; }
+.dialog-head .photo { width: 56px; border-width: 2px; border-radius: 8px; }
 .dialog-head h2 {
   flex: 1;
   margin: 0;
@@ -212,6 +197,33 @@ a:hover { color: #13251B; }
   font-size: 14px;
   color: #5E6E63;
 }
+.range-buttons {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px;
+  gap: 2px;
+  background: #EEF3EE;
+  border-radius: 999px;
+}
+.range-button {
+  border: none;
+  border-radius: 999px;
+  padding: 7px 16px;
+  background: transparent;
+  color: #2D5A3D;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.range-button:hover { color: #13251B; }
+.range-button[aria-pressed="true"] {
+  background: #2D7A4B;
+  color: #FFFFFF;
+}
+.range-button:focus:not(:focus-visible) { outline: none; }
+
 .dialog-meta strong { color: #13251B; font-size: 18px; font-weight: 600; }
 .dialog-meta .pct-dry { color: #A3480B; }
 
@@ -301,7 +313,7 @@ a:hover { color: #13251B; }
   .grid { grid-template-columns: 1fr; gap: 12px; }
   .card { padding: 16px; border-radius: 14px; }
   .card-top { gap: 12px; }
-  .photo { width: 96px; }
+  .photo { width: 120px; }  /* 120 x 160 for a portrait photo */
   .title h3 { font-size: 17px; }
   .pct { font-size: 34px; }
   .dialog-body { padding: 18px 16px 20px; }

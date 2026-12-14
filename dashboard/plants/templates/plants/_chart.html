@@ -1,0 +1,42 @@
+{# History graph for one plant and range. Context: chart (see views._chart). #}
+{% with plant=chart.plant %}
+<div class="chart">
+  <div class="chart-frame">
+    <div class="y-axis" aria-hidden="true">
+      <span style="top: 0%">100%</span>
+      <span style="top: 50%">50%</span>
+      <span style="top: 100%">0%</span>
+    </div>
+    <div class="chart-area">
+      <svg viewBox="0 0 336 100" preserveAspectRatio="none" role="img" aria-label="{{ chart.name }} moisture since {{ chart.range_label }}{% if plant.moisture_pct is not None %}, now {{ plant.moisture_pct|floatformat:0 }}%{% endif %}">
+        {% if chart.thresholds %}
+          <rect x="0" y="{{ chart.thresholds.band_y }}" width="336" height="{{ chart.thresholds.band_h }}" fill="#E3F1E7"/>
+        {% endif %}
+        <line x1="0" x2="336" y1="0" y2="0" stroke="#EEF1EC" stroke-width="1" vector-effect="non-scaling-stroke"/>
+        <line x1="0" x2="336" y1="50" y2="50" stroke="#EEF1EC" stroke-width="1" vector-effect="non-scaling-stroke"/>
+        <line x1="0" x2="336" y1="100" y2="100" stroke="#E3E8E2" stroke-width="1" vector-effect="non-scaling-stroke"/>
+        {% if chart.thresholds %}
+          <line x1="0" x2="336" y1="{{ chart.thresholds.min_y }}" y2="{{ chart.thresholds.min_y }}" stroke="#C8641A" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+        {% endif %}
+        {% if chart.line %}
+          <path d="{{ chart.line }}" fill="none" stroke="#2D7A4B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+        {% endif %}
+      </svg>
+      {% if chart.dot_top is not None %}
+        <span class="dot" style="top: calc({{ chart.dot_top|stringformat:'.1f' }}% - 5px)"></span>
+      {% endif %}
+    </div>
+  </div>
+  <div class="axis" aria-hidden="true"><span>{{ chart.range_label }}</span><span>Now</span></div>
+</div>
+
+{% if chart.line %}
+  <p class="legend">
+    <span><i class="swatch swatch-line"></i>Moisture (average)</span>
+    <span><i class="swatch swatch-band"></i>Ideal range</span>
+    <span><i class="swatch swatch-min"></i>Needs water below</span>
+  </p>
+{% else %}
+  <p class="no-history">No readings in this period yet.</p>
+{% endif %}
+{% endwith %}

@@ -138,7 +138,7 @@ MQTT_TOPIC_ROOT = "irrigation"  # must match the firmware (MqttPublisher.cpp)
 
 # --- History ------------------------------------------------------------------
 # The Pico publishes every 5 s. The latest values are always updated, but a
-# history row (used for the 7-day chart) is stored at most this often.
+# history row (used for the history graph) is stored at most this often.
 HISTORY_INTERVAL_SECONDS = env_int("HISTORY_INTERVAL_SECONDS", 60)
 HISTORY_RETENTION_DAYS = env_int("HISTORY_RETENTION_DAYS", 365)
 

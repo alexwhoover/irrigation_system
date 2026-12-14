@@ -22,7 +22,8 @@
   </main>
 
   <!-- History graph pop-up. Filled from the clicked card's <template>. -->
-  <dialog id="chart-dialog" class="chart-dialog" aria-labelledby="dialog-title">
+  {# tabindex -1: the dialog itself takes focus on open, so the x button isn't ringed. #}
+  <dialog id="chart-dialog" class="chart-dialog" aria-labelledby="dialog-title" tabindex="-1">
     <div class="dialog-body"></div>
   </dialog>
 
@@ -30,13 +31,36 @@
     const content = document.getElementById("content");
     const dialog = document.getElementById("chart-dialog");
     const dialogBody = dialog.querySelector(".dialog-body");
-    let openPlant = null;  // plant id shown in the dialog, so a refresh can update it
+    const DEFAULT_RANGE = "week";  // the range rendered into each card's template
+    let openPlant = null;          // plant shown in the dialog, so a refresh can update it
+    let openRange = DEFAULT_RANGE; // range selected in the dialog
 
     function showHistory(card) {
       const template = card.querySelector("template.card-history");
       dialogBody.replaceChildren(template.content.cloneNode(true));
       openPlant = card.dataset.plant;
       if (!dialog.open) dialog.showModal();
+      dialog.focus();  // not the x button (avoids a focus ring on open)
+      if (openRange !== DEFAULT_RANGE) loadRange(openRange);
+    }
+
+    // Swap the graph for another range (1 day / 1 week / 1 month).
+    async function loadRange(range) {
+      openRange = range;
+      dialogBody.querySelectorAll(".range-button").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.range === range));
+      });
+      const slot = dialogBody.querySelector(".chart-slot");
+      const plant = openPlant;
+      try {
+        const response = await fetch(`${slot.dataset.chartUrl}?range=${range}`, { cache: "no-store" });
+        // Ignore the answer if the user has since picked another range or plant.
+        if (response.ok && openRange === range && openPlant === plant) {
+          slot.innerHTML = await response.text();
+        }
+      } catch (e) {
+        // Pi unreachable; keep showing the current graph.
+      }
     }
 
     // Open: click/tap a card, or Enter/Space when it has keyboard focus.
@@ -52,11 +76,19 @@
       }
     });
 
-    // Close: the x button or a click on the dimmed backdrop (Esc is built in).
     dialog.addEventListener("click", (event) => {
-      if (event.target === dialog || event.target.closest(".dialog-close")) dialog.close();
+      const rangeButton = event.target.closest(".range-button");
+      if (rangeButton) {
+        loadRange(rangeButton.dataset.range);
+      } else if (event.target === dialog || event.target.closest(".dialog-close")) {
+        // Close: the x button or a click on the dimmed backdrop (Esc is built in).
+        dialog.close();
+      }
     });
-    dialog.addEventListener("close", () => { openPlant = null; });
+    dialog.addEventListener("close", () => {
+      openPlant = null;
+      openRange = DEFAULT_RANGE;  // next pop-up starts on 1 week again
+    });
 
     // Refresh the cards every 30 s without reloading the page.
     setInterval(async () => {
@@ -66,7 +98,7 @@
         content.innerHTML = await response.text();
         if (openPlant) {
           const card = content.querySelector(`.card[data-plant="${openPlant}"]`);
-          if (card) showHistory(card);
+          if (card) showHistory(card);  // keeps the selected range
         }
       } catch (e) {
         // Pi unreachable for a moment; try again next time.
