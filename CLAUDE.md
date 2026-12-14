@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Firmware for a Raspberry Pi Pico 2 W (RP2350, `PICO_BOARD=pico2_w`) that reads capacitive soil moisture sensors on the on-chip ADC (GP26–GP28) and streams CSV over USB serial every 5 s. C++17, Pico SDK 2.3.1, built with CMake + Ninja via the Raspberry Pi Pico VS Code extension (toolchain lives under `~/.pico-sdk/`).
+Firmware for a Raspberry Pi Pico 2 W (RP2350, `PICO_BOARD=pico2_w`) that reads capacitive soil moisture sensors on the on-chip ADC (GP26–GP28) every 5 s. It streams CSV over USB serial and publishes JSON over WiFi/MQTT to a Raspberry Pi 5. C++17, Pico SDK 2.3.1, built with CMake + Ninja via the Raspberry Pi Pico VS Code extension (toolchain lives under `~/.pico-sdk/`).
+
+`dashboard/` is a Django app (Docker Compose) that runs on the Pi 5: it stores the MQTT readings and serves the "My Plants" dashboard. The firmware stays at the repo root because the Pico VS Code extension expects `CMakeLists.txt` there.
 
 ## Commands
 
@@ -31,6 +33,16 @@ On Windows the CMake/Ninja binaries are under `~/.pico-sdk/cmake/v4.3.4/bin/` an
 
 New test files must be added to `add_executable(unit_tests ...)` in `tests/CMakeLists.txt`; new firmware sources to `add_executable(irrigation_system ...)` in the root `CMakeLists.txt`.
 
+Dashboard (from `dashboard/`, Python 3.12 venv in `dashboard/.venv`). `DJANGO_DEBUG=1` is needed locally: it supplies a dev secret key and plain static storage.
+```sh
+py -3.12 -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt
+DJANGO_DEBUG=1 .venv/Scripts/python manage.py test                       # all
+DJANGO_DEBUG=1 .venv/Scripts/python manage.py test plants.tests.ChartTests  # one class
+DJANGO_DEBUG=1 .venv/Scripts/python manage.py makemigrations plants
+DJANGO_DEBUG=1 .venv/Scripts/python manage.py runserver   # DB in dashboard/data/ (gitignored)
+```
+On the Pi it runs with `docker compose up -d --build` (see `dashboard/README.md`). The user types all commands on the Pi themselves; guide them step by step rather than running anything there.
+
 ## Architecture
 
 The key design constraint is a split between **platform-neutral** code (host-testable) and **Pico-specific** code:
@@ -48,9 +60,16 @@ Networking (Pico-only code): `WifiLink` (CYW43 station) and `MqttPublisher` (lwI
 - Network status goes to USB serial as lines starting with `# `, mixed in with the CSV rows.
 - A 10 s hardware watchdog reboots the Pico if the main loop stops running.
 
+Dashboard (`dashboard/`, Django 5.2):
+- Docker Compose runs three services from one image: `migrate` (one-shot), `web` (gunicorn + WhiteNoise, published on host port 8090 on all interfaces for the LAN) and `listener` (`manage.py mqtt_listen`, a paho-mqtt client that reaches the Mosquitto on the Pi via `host.docker.internal`). They share SQLite in WAL mode on the `data` volume, which also holds uploaded photos.
+- `plants/ingest.py` validates and stores messages. It contains no MQTT code, so it is unit-tested directly. It always updates the latest values on `Plant`, but writes a `Reading` history row at most every `HISTORY_INTERVAL_SECONDS` (default 60 s; the Pico sends every 5 s). Old rows are pruned hourly.
+- Each plant has exactly one sensor. A `Plant` is auto-created on first sight of `(device, sensor id)`, and the user sets its display name and photo in the admin.
+- The page is server-rendered to match `docs/dashboard_mockup.html`. Each card's 7-day sparkline is an inline SVG (336×100 viewBox, y = 100 − %) built from hourly averages (`plants/charts.py`); there is no JS chart library. The page refreshes by fetching `?partial=1` every 30 s.
+- The Pi also runs an unrelated Docker app on ports 3000, 8080 and 3306, published through a Cloudflare tunnel. Don't reuse those ports, and keep the dashboard out of the tunnel.
+
 Notes:
 - `MoistureSensor` holds a reference to its `AnalogInput`; inputs must outlive sensors.
 - Adding a plant: add to `PlantType` enum (before `Count`) **and** a matching row in `kPlantProfiles` in the same order. `static_assert`s enforce count and `0 <= min < target <= 100`.
 - CSV columns: `timestamp_ms`, then per sensor `<name>_V,<name>_pct,<name>_needs_water` — changing these affects anything parsing serial captures.
-- `formatReadingsJson()` (include/JsonFormatter.hpp) defines the MQTT payload sent to the Raspberry Pi 5 dashboard (planned in `dashboard/`, Django). It is a contract between the two: change both together.
+- `formatReadingsJson()` (include/JsonFormatter.hpp) defines the MQTT payload sent to the Raspberry Pi 5 dashboard. It is a contract with `dashboard/plants/ingest.py`: change both together.
 - `docs/` is gitignored (local-only).

@@ -1,0 +1,44 @@
+# Irrigation dashboard on the Raspberry Pi.
+#   cp .env.example .env   # then fill it in
+#   docker compose up -d --build
+# Dashboard: http://<pi-ip>:8090   Admin: http://<pi-ip>:8090/admin/
+
+name: irrigation
+
+x-app: &app
+  build: .
+  image: irrigation-dashboard
+  env_file: .env
+  volumes:
+    - data:/data
+  restart: unless-stopped
+
+services:
+  # One-shot: create/upgrade the database before the other services start.
+  migrate:
+    <<: *app
+    command: python manage.py migrate --noinput
+    restart: "no"
+
+  web:
+    <<: *app
+    # All interfaces, so phones/PCs on the home WiFi can open it.
+    # Not added to the Cloudflare tunnel, so it is not on the internet.
+    ports:
+      - "8090:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  listener:
+    <<: *app
+    command: python manage.py mqtt_listen
+    # Mosquitto runs on the Pi itself (not in Docker).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  data:

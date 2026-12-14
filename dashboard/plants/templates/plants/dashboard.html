@@ -1,0 +1,35 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Plants</title>
+  <link rel="stylesheet" href="{% static 'plants/dashboard.css' %}">
+</head>
+<body>
+  <div class="page">
+    <div class="container">
+      <h1>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D7A4B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+        My Plants
+      </h1>
+      <div id="content">
+        {% include "plants/_content.html" %}
+      </div>
+    </div>
+  </div>
+  <script>
+    // Refresh the cards every 30 s without reloading the page.
+    setInterval(async () => {
+      try {
+        const response = await fetch("?partial=1", { cache: "no-store" });
+        if (response.ok) {
+          document.getElementById("content").innerHTML = await response.text();
+        }
+      } catch (e) {
+        // Pi unreachable for a moment; try again next time.
+      }
+    }, 30000);
+  </script>
+</body>
+</html>

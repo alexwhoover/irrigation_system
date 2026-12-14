@@ -28,6 +28,11 @@ compile_commands.json
 # WiFi / MQTT credentials (copy secrets.cmake.example)
 secrets.cmake
 
+# Dashboard: secrets, local database/photos, collected static files
+dashboard/.env
+dashboard/data/
+dashboard/staticfiles/
+
 # Docs (kept locally, not versioned)
 docs/
 

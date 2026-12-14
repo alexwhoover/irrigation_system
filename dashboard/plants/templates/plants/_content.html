@@ -1,0 +1,15 @@
+{% for device in offline_devices %}
+  <p class="notice">
+    {{ device.device_id }} is offline{% if device.status_changed_at %} since {{ device.status_changed_at|date:"M j, H:i" }}{% endif %}; readings below may be out of date.
+  </p>
+{% endfor %}
+
+{% if cards %}
+  <section class="grid">
+    {% for card in cards %}
+      {% include "plants/_card.html" %}
+    {% endfor %}
+  </section>
+{% else %}
+  <p class="empty">Waiting for the first reading from the Pico&hellip;</p>
+{% endif %}
