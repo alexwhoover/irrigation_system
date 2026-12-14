@@ -47,8 +47,8 @@ int main() {
     // Each sensor monitors one plant: name, input, dry V, wet V, plant type.
     std::vector<MoistureSensor> sensors;
     sensors.reserve(3);
-    sensors.emplace_back("sensor0", adc0, kDryVoltage, kWetVoltage, PlantType::MiniRose);
-    sensors.emplace_back("sensor1", adc1, kDryVoltage, kWetVoltage, PlantType::MiniRose);
+    sensors.emplace_back("sensor0", adc0, kDryVoltage, kWetVoltage, PlantType::Dracaena);  // Madagascar dragon tree
+    sensors.emplace_back("sensor1", adc1, kDryVoltage, kWetVoltage, PlantType::Dracaena);  // Dracaena
     // sensors.emplace_back("sensor2", adc2, kDryVoltage, kWetVoltage, PlantType::MiniRose);
 
     const CsvReporter reporter(stdout);

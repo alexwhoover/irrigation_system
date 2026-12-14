@@ -8,6 +8,7 @@
  */
 enum class PlantType {
     MiniRose,
+    Dracaena,  // incl. Madagascar dragon tree (Dracaena marginata)
     Count  // sentinel: number of plant types, keep last
 };
 
@@ -29,6 +30,8 @@ struct PlantProfile {
 // readings after a normal watering, since wet soil reads well below 100%.
 inline constexpr PlantProfile kPlantProfiles[] = {
     /* MiniRose */ {"mini_rose", 40.0f, 60.0f},
+    // Drought-tolerant: let the soil dry out partway between waterings.
+    /* Dracaena */ {"dracaena", 25.0f, 45.0f},
 };
 
 static_assert(sizeof(kPlantProfiles) / sizeof(kPlantProfiles[0]) ==
