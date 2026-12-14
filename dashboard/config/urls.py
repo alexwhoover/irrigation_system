@@ -13,5 +13,5 @@ urlpatterns = [
     re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT}),
 ]
 
-admin.site.site_header = "My Plants admin"
-admin.site.site_title = "My Plants admin"
+admin.site.site_header = "Alex's Greenery admin"
+admin.site.site_title = "Alex's Greenery admin"

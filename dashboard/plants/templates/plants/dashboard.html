@@ -3,28 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Plants</title>
+  <title>Alex's Greenery</title>
   <link rel="stylesheet" href="{% static 'plants/dashboard.css' %}">
 </head>
 <body>
-  <div class="page">
-    <div class="container">
-      <h1>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2D7A4B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
-        My Plants
-      </h1>
-      <div id="content">
-        {% include "plants/_content.html" %}
-      </div>
+  <header class="site-header">
+    <h1>
+      <svg class="leaf-left" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#CFE8D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+      <span>Alex's Greenery</span>
+      <svg class="leaf-right" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#CFE8D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+    </h1>
+  </header>
+
+  <main class="container">
+    <div id="content">
+      {% include "plants/_content.html" %}
     </div>
-  </div>
+  </main>
+
+  <!-- History graph pop-up. Filled from the clicked card's <template>. -->
+  <dialog id="chart-dialog" class="chart-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-body"></div>
+  </dialog>
+
   <script>
+    const content = document.getElementById("content");
+    const dialog = document.getElementById("chart-dialog");
+    const dialogBody = dialog.querySelector(".dialog-body");
+    let openPlant = null;  // plant id shown in the dialog, so a refresh can update it
+
+    function showHistory(card) {
+      const template = card.querySelector("template.card-history");
+      dialogBody.replaceChildren(template.content.cloneNode(true));
+      openPlant = card.dataset.plant;
+      if (!dialog.open) dialog.showModal();
+    }
+
+    // Open: click/tap a card, or Enter/Space when it has keyboard focus.
+    content.addEventListener("click", (event) => {
+      const card = event.target.closest(".card");
+      if (card) showHistory(card);
+    });
+    content.addEventListener("keydown", (event) => {
+      const card = event.target.closest(".card");
+      if (card && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        showHistory(card);
+      }
+    });
+
+    // Close: the x button or a click on the dimmed backdrop (Esc is built in).
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog || event.target.closest(".dialog-close")) dialog.close();
+    });
+    dialog.addEventListener("close", () => { openPlant = null; });
+
     // Refresh the cards every 30 s without reloading the page.
     setInterval(async () => {
       try {
         const response = await fetch("?partial=1", { cache: "no-store" });
-        if (response.ok) {
-          document.getElementById("content").innerHTML = await response.text();
+        if (!response.ok) return;
+        content.innerHTML = await response.text();
+        if (openPlant) {
+          const card = content.querySelector(`.card[data-plant="${openPlant}"]`);
+          if (card) showHistory(card);
         }
       } catch (e) {
         // Pi unreachable for a moment; try again next time.

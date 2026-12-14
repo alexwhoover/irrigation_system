@@ -1,4 +1,5 @@
-/* Layout and colours follow docs/dashboard_mockup.html (desktop + phone). */
+/* Started from docs/dashboard_mockup.html; since customised (header band,
+   rounded cards, framed photos, history graph in a pop-up dialog). */
 
 body {
   margin: 0;
@@ -10,31 +11,31 @@ body {
 a { color: #1D5C37; }
 a:hover { color: #13251B; }
 
-.page {
-  min-height: 100vh;
-  border-top: 4px solid #2D7A4B;
-  box-sizing: border-box;
+/* ---- Header: full-width green band, centred title between two leaves ---- */
+.site-header {
+  background: linear-gradient(135deg, #2D7A4B 0%, #1D5C37 100%);
+  color: #FFFFFF;
+  padding: 28px 16px;
 }
+.site-header h1 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+}
+.site-header svg { flex: none; }
+.leaf-right { transform: scaleX(-1); }  /* mirror image of the left leaf */
 
 .container {
   max-width: 1360px;
   margin: 0 auto;
-  padding: 40px 40px 48px;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
+  padding: 32px 40px 48px;
 }
-
-h1 {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1.1;
-}
-h1 svg { flex: none; }
 
 #content {
   display: flex;
@@ -48,17 +49,30 @@ h1 svg { flex: none; }
   gap: 20px;
 }
 
+/* ---- Cards (tap/click to open the history graph) ---- */
 .card {
   background: #FFFFFF;
   border: 1px solid #E3E8E2;
+  border-radius: 16px;
   padding: 24px;
   min-width: 0;  /* never stretch the grid column on narrow phones */
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+}
+.card:hover {
+  border-color: #C5D3C8;
+  box-shadow: 0 6px 18px rgba(19, 37, 27, 0.08);
+  transform: translateY(-1px);
+}
+.card:focus-visible {
+  outline: 3px solid #2D7A4B;
+  outline-offset: 2px;
 }
 
-/* Photo on the left; name, status and numbers beside it; chart full width below. */
+/* Photo on the left; name, status and numbers beside it. */
 .card-top {
   display: flex;
   align-items: flex-start;
@@ -66,16 +80,22 @@ h1 svg { flex: none; }
 }
 
 /* Fixed width, natural height: photos are never cropped. iPhone portrait
-   shots (3:4) come out 120 x 160. */
+   shots (3:4) come out 120 x 160. Framed with a white mat and a border. */
 .photo {
   width: 120px;
   height: auto;
   flex: none;
   display: block;
+  box-sizing: content-box;
+  padding: 4px;
+  background: #FFFFFF;
+  border: 1px solid #C5D3C8;
+  border-radius: 10px;
 }
 .photo-empty {
   aspect-ratio: 3 / 4;
   background: #EEF3EE;
+  background-clip: content-box;
   color: #5E7465;
   font-size: 11px;
   display: flex;
@@ -136,14 +156,90 @@ h1 svg { flex: none; }
   color: #5E6E63;
 }
 
+.card-hint {
+  margin: 0;
+  align-self: flex-end;
+  font-size: 12px;
+  color: #2D7A4B;
+}
+
+/* ---- History graph pop-up ---- */
+.chart-dialog {
+  width: min(760px, 94vw);
+  max-height: 90vh;
+  padding: 0;  /* clicks on the dialog itself = clicks on the backdrop */
+  border: none;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(19, 37, 27, 0.3);
+  color: #13251B;
+}
+.chart-dialog::backdrop {
+  background: rgba(19, 37, 27, 0.45);
+}
+.dialog-body {
+  padding: 24px 28px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.dialog-head .photo { width: 56px; padding: 3px; }
+.dialog-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+.dialog-close {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #E3E8E2;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: #13251B;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dialog-close:hover { background: #EEF3EE; }
+.dialog-meta {
+  margin: 0;
+  font-size: 14px;
+  color: #5E6E63;
+}
+.dialog-meta strong { color: #13251B; font-size: 18px; font-weight: 600; }
+.dialog-meta .pct-dry { color: #A3480B; }
+
 .chart {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
+.chart-frame {
+  display: flex;
+  gap: 8px;
+}
+.y-axis {
+  position: relative;
+  width: 34px;
+  flex: none;
+  font-size: 11px;
+  color: #5E6E63;
+}
+.y-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+}
 .chart-area {
   position: relative;
-  height: 96px;
+  flex: 1;
+  height: 240px;
 }
 .chart-area svg {
   position: absolute;
@@ -154,9 +250,9 @@ h1 svg { flex: none; }
 }
 .dot {
   position: absolute;
-  right: -4px;
-  width: 8px;
-  height: 8px;
+  right: -5px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: #2D7A4B;
   box-shadow: 0 0 0 2px #FFFFFF;
@@ -164,16 +260,32 @@ h1 svg { flex: none; }
 .axis {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  margin-left: 42px;  /* line up with the plot, past the y-axis labels */
+  font-size: 12px;
   line-height: 14px;
   color: #5E6E63;
 }
+.legend {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 12px;
+  color: #5E6E63;
+}
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; width: 18px; height: 10px; }
+.swatch-band { background: #E3F1E7; border: 1px solid #C9E2D0; }
+.swatch-min { height: 0; border-top: 2px dashed #C8641A; }
+.swatch-line { height: 0; border-top: 3px solid #2D7A4B; }
+.no-history { margin: 0; color: #5E6E63; font-size: 14px; }
 
 .notice {
   margin: 0;
   padding: 12px 16px;
   background: #FCE3CC;
   color: #A3480B;
+  border-radius: 12px;
   font-size: 14px;
 }
 .empty {
@@ -183,13 +295,15 @@ h1 svg { flex: none; }
 
 /* Phone layout */
 @media (max-width: 600px) {
-  .container { padding: 24px 16px 24px; gap: 20px; }
-  h1 { font-size: 24px; gap: 8px; }
+  .site-header { padding: 20px 12px; }
+  .site-header h1 { font-size: 24px; gap: 10px; }
+  .container { padding: 20px 16px 24px; }
   .grid { grid-template-columns: 1fr; gap: 12px; }
-  .card { padding: 16px; gap: 16px; }
+  .card { padding: 16px; border-radius: 14px; }
   .card-top { gap: 12px; }
   .photo { width: 96px; }
   .title h3 { font-size: 17px; }
   .pct { font-size: 34px; }
-  .chart-area { height: 72px; }
+  .dialog-body { padding: 18px 16px 20px; }
+  .chart-area { height: 180px; }
 }

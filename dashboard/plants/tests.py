@@ -289,3 +289,39 @@ class AdminPhotoUploadTests(TestCase):
 
             page = self.client.get(reverse("dashboard"))
             self.assertContains(page, f'src="{self.plant.photo.url}"')
+
+
+class DashboardLayoutTests(TestCase):
+    """Header, and the history graph living in the pop-up rather than the card."""
+
+    def setUp(self):
+        ingest_readings("pico1", payload(sensor()), timezone.now())
+
+    def test_header_title(self):
+        response = self.client.get(reverse("dashboard"))
+        self.assertContains(response, "<title>Alex's Greenery</title>", html=False)
+        self.assertContains(response, "<span>Alex's Greenery</span>", html=False)
+        self.assertContains(response, 'class="leaf-left"')
+        self.assertContains(response, 'class="leaf-right"')
+
+    def test_graph_is_only_in_the_popup_template(self):
+        content = self.client.get(reverse("dashboard")).content.decode()
+        card_start = content.index('<article class="card"')
+        template_start = content.index('<template class="card-history">', card_start)
+        template_end = content.index("</template>", template_start)
+
+        self.assertNotIn("<svg viewBox=\"0 0 336 100\"", content[card_start:template_start])
+        self.assertIn("<svg viewBox=\"0 0 336 100\"", content[template_start:template_end])
+        self.assertIn('class="dialog-close"', content[template_start:template_end])
+
+    def test_card_is_keyboard_accessible_and_page_has_dialog(self):
+        response = self.client.get(reverse("dashboard"))
+        plant = Plant.objects.get()
+        self.assertContains(response, f'data-plant="{plant.pk}"')
+        self.assertContains(response, 'tabindex="0" role="button" aria-haspopup="dialog"')
+        self.assertContains(response, '<dialog id="chart-dialog"')
+
+    def test_partial_refresh_includes_popup_templates_but_not_the_dialog(self):
+        response = self.client.get(reverse("dashboard"), {"partial": "1"})
+        self.assertContains(response, '<template class="card-history">')
+        self.assertNotContains(response, "<dialog")

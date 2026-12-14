@@ -65,7 +65,10 @@ Dashboard (`dashboard/`, Django 5.2):
 - `plants/ingest.py` validates and stores messages. It contains no MQTT code, so it is unit-tested directly. It always updates the latest values on `Plant`, but writes a `Reading` history row at most every `HISTORY_INTERVAL_SECONDS` (default 60 s; the Pico sends every 5 s). Old rows are pruned hourly.
 - Each plant has exactly one sensor. A `Plant` is auto-created on first sight of `(device, sensor id)`, and the user sets its display name and photo in the admin.
 - Photos are iPhone portraits. The admin form (`PlantAdminForm`) passes uploads through `plants/photos.py`, which turns them upright using the EXIF rotation and shrinks them to a JPEG of at most 600×800. Cards show the photo uncropped at a fixed 120 px width (96 px on phones). Don't crop photos to a square; the user asked for uncropped portraits.
-- The page is server-rendered to match `docs/dashboard_mockup.html`. Each card's 7-day sparkline is an inline SVG (336×100 viewBox, y = 100 − %) built from hourly averages (`plants/charts.py`); there is no JS chart library. The page refreshes by fetching `?partial=1` every 30 s.
+- The page is server-rendered and titled "Alex's Greenery", with a full-width green header band. It started from `docs/dashboard_mockup.html`, but the user has since customised it. Cards are rounded, show a framed photo and the current values, and contain **no graph**.
+- Tapping or clicking a card (or Enter/Space) opens a `<dialog>` pop-up on the same page with that plant's 7-day graph. Each card carries the pop-up's markup in a `<template class="card-history">`, which the JS in `dashboard.html` copies into the dialog.
+- The graph is an inline SVG (336×100 viewBox, y = 100 − %) built from hourly averages in `plants/charts.py`; there is no JS chart library.
+- The page refreshes by fetching `?partial=1` every 30 s. If a pop-up is open, it is refilled from the refreshed card.
 - The Pi also runs an unrelated Docker app on ports 3000, 8080 and 3306, published through a Cloudflare tunnel. Don't reuse those ports, and keep the dashboard out of the tunnel.
 
 Notes:
