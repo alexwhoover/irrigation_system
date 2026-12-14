@@ -21,7 +21,7 @@
  * - v (3 dp) / pct (1 dp): same precision as the CSV output.
  * - min_pct / target_pct: the plant profile thresholds driving needs_water.
  *
- * `readings[i]` must belong to `sensors[i]`; calls fail() if the sizes differ.
+ * `readings[i]` must belong to `sensors[i]`; the sizes must match (checked by assert).
  */
 std::string formatReadingsJson(uint32_t uptimeMs,
                                const std::vector<MoistureSensor>& sensors,

@@ -72,7 +72,6 @@ add_executable(irrigation_system
         src/JsonFormatter.cpp
         src/WifiLink.cpp
         src/MqttPublisher.cpp
-        src/Fail.cpp
         )
 
 pico_set_program_name(irrigation_system "irrigation_system")

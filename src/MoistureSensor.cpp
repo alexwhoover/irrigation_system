@@ -1,9 +1,8 @@
 #include "MoistureSensor.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <utility>
-
-#include "Fail.hpp"
 
 MoistureSensor::MoistureSensor(std::string name, AnalogInput& input,
                                float dryVoltage, float wetVoltage,
@@ -13,12 +12,7 @@ MoistureSensor::MoistureSensor(std::string name, AnalogInput& input,
       dryVoltage_(dryVoltage),
       wetVoltage_(wetVoltage),
       plant_(profileFor(plant)) {
-    if (dryVoltage_ <= wetVoltage_) {
-        fail("MoistureSensor %s: dry voltage (%.3f) must be greater than wet "
-             "voltage (%.3f)",
-             name_.c_str(), static_cast<double>(dryVoltage_),
-             static_cast<double>(wetVoltage_));
-    }
+    assert(dryVoltage_ > wetVoltage_ && "dry/wet calibration swapped or equal");
 }
 
 MoistureReading MoistureSensor::read() {

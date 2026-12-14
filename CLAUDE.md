@@ -48,7 +48,7 @@ On the Pi it runs with `docker compose up -d --build` (see `dashboard/README.md`
 The key design constraint is a split between **platform-neutral** code (host-testable) and **Pico-specific** code:
 
 - `AnalogInput` (include/AnalogInput.hpp) is the hardware abstraction. `MoistureSensor` depends only on it. `PicoAdcInput` is the real implementation (oversampled, discards first conversion after channel switch); `tests/FakeAnalogInput.hpp` is the test double.
-- `fail()` (include/Fail.hpp) replaces the SDK's `panic()` in neutral code. Implementation is selected at link time: `src/Fail.cpp` → `panic()` on firmware; `tests/FailHost.cpp` → throws `std::runtime_error` so tests can `CHECK_THROWS`.
+- Neutral code checks programmer errors with plain `assert()` (never `panic()`). Compile-time constants are checked with `static_assert`, e.g. the dry/wet voltages in `irrigation_system.cpp`.
 - Platform-neutral sources compiled into tests: `src/MoistureSensor.cpp`, `src/CsvReporter.cpp`, plus header-only `PlantProfiles.hpp` and `RoundedAverage.hpp`. Do not include `pico/*` or `hardware/*` headers from these; anything needing the SDK belongs in `PicoAdcInput` / `irrigation_system.cpp`. Pure logic pulled out of Pico code (e.g. `roundedAverage`) goes in a neutral header so it can be tested.
 
 Data flow (`irrigation_system.cpp`): `PicoAdcInput` → `MoistureSensor::read()` (voltage → % via per-sensor dry/wet calibration, clamped; voltage *falls* as moisture rises) → hysteresis `needsWater` state from the plant's `PlantProfile` (on below `minMoisturePct`, off above `targetMoisturePct`) → `CsvReporter` prints a row. The CSV header is reprinted whenever a USB serial host (re)connects.

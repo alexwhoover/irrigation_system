@@ -25,6 +25,7 @@ constexpr uint32_t kWatchdogTimeoutMs = 10000;
 // the midpoints. Give each sensor its own values if they diverge.
 constexpr float kDryVoltage = 2.729f;
 constexpr float kWetVoltage = 1.100f;
+static_assert(kDryVoltage > kWetVoltage, "dry voltage must be above wet voltage");
 }  // namespace
 
 int main() {

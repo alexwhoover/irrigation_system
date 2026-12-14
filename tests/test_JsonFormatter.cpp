@@ -1,7 +1,6 @@
 #include "doctest/doctest.h"
 
 #include <cstdio>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -59,12 +58,4 @@ TEST_CASE("sensor names are escaped") {
 
     const std::string json = formatReadingsJson(0u, sensors, {{2.0f, 50.0f, false}});
     CHECK(json.find("\"sensor\":\"a\\\"b\\\\c\\u000ad\"") != std::string::npos);
-}
-
-TEST_CASE("mismatched sensor and reading counts fail") {
-    FakeAnalogInput in;
-    std::vector<MoistureSensor> sensors;
-    sensors.emplace_back("s", in, kDry, kWet, PlantType::MiniRose);
-
-    CHECK_THROWS_AS(formatReadingsJson(0u, sensors, {}), std::runtime_error);
 }

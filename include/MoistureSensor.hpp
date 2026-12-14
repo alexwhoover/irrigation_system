@@ -22,7 +22,7 @@ struct MoistureReading {
  */
 class MoistureSensor {
 public:
-    /** Calls fail() if dryVoltage <= wetVoltage (likely swapped arguments). */
+    /** dryVoltage must be greater than wetVoltage (checked by assert). */
     MoistureSensor(std::string name, AnalogInput& input, float dryVoltage,
                    float wetVoltage, PlantType plant);
 

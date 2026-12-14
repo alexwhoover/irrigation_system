@@ -1,7 +1,5 @@
 #include "doctest/doctest.h"
 
-#include <stdexcept>
-
 #include "FakeAnalogInput.hpp"
 #include "MoistureSensor.hpp"
 
@@ -15,18 +13,6 @@ float voltageFor(float pct) {
     return kDry - (pct / 100.0f) * (kDry - kWet);
 }
 }  // namespace
-
-TEST_CASE("constructor validates calibration") {
-    FakeAnalogInput input;
-
-    CHECK_NOTHROW(MoistureSensor("s", input, kDry, kWet, PlantType::MiniRose));
-    // Swapped dry/wet
-    CHECK_THROWS_AS(MoistureSensor("s", input, kWet, kDry, PlantType::MiniRose),
-                    std::runtime_error);
-    // Zero range would divide by zero
-    CHECK_THROWS_AS(MoistureSensor("s", input, kDry, kDry, PlantType::MiniRose),
-                    std::runtime_error);
-}
 
 TEST_CASE("constructor stores name and plant profile") {
     FakeAnalogInput input;

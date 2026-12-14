@@ -1,8 +1,7 @@
 #include "JsonFormatter.hpp"
 
+#include <cassert>
 #include <cstdio>
-
-#include "Fail.hpp"
 
 namespace {
 
@@ -37,11 +36,7 @@ void appendNumber(std::string& out, float value, int decimals) {
 std::string formatReadingsJson(uint32_t uptimeMs,
                                const std::vector<MoistureSensor>& sensors,
                                const std::vector<MoistureReading>& readings) {
-    if (sensors.size() != readings.size()) {
-        fail("formatReadingsJson: %u sensors but %u readings",
-             static_cast<unsigned>(sensors.size()),
-             static_cast<unsigned>(readings.size()));
-    }
+    assert(sensors.size() == readings.size());
 
     std::string out;
     out.reserve(64 + sensors.size() * 128);
