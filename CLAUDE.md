@@ -16,6 +16,8 @@ Firmware (build dir `build/`, already configured by the Pico extension):
 ```
 Flash: VS Code tasks "Run Project" (picotool load over USB) or "Flash" (OpenOCD / CMSIS-DAP).
 
+The firmware configure step needs WiFi/MQTT settings: copy `secrets.cmake.example` to the gitignored `secrets.cmake` (or pass `-DWIFI_SSID=...` etc.). CMake fails with a clear message if they're missing. The values are written into `build/generated/NetworkConfig.h` from `NetworkConfig.h.in`. Never commit `secrets.cmake`. To check that the firmware compiles without touching the user's `build/`, configure a throwaway directory with dummy `-D` values.
+
 Host unit tests (doctest, vendored in `tests/third_party/doctest`):
 ```sh
 cmake -S tests -B tests/build -G Ninja -DCMAKE_CXX_COMPILER=g++
@@ -38,6 +40,13 @@ The key design constraint is a split between **platform-neutral** code (host-tes
 - Platform-neutral sources compiled into tests: `src/MoistureSensor.cpp`, `src/CsvReporter.cpp`, plus header-only `PlantProfiles.hpp` and `RoundedAverage.hpp`. Do not include `pico/*` or `hardware/*` headers from these; anything needing the SDK belongs in `PicoAdcInput` / `irrigation_system.cpp`. Pure logic pulled out of Pico code (e.g. `roundedAverage`) goes in a neutral header so it can be tested.
 
 Data flow (`irrigation_system.cpp`): `PicoAdcInput` → `MoistureSensor::read()` (voltage → % via per-sensor dry/wet calibration, clamped; voltage *falls* as moisture rises) → hysteresis `needsWater` state from the plant's `PlantProfile` (on below `minMoisturePct`, off above `targetMoisturePct`) → `CsvReporter` prints a row. The CSV header is reprinted whenever a USB serial host (re)connects.
+
+Networking (Pico-only code): `WifiLink` (CYW43 station) and `MqttPublisher` (lwIP MQTT client) are both non-blocking. `poll()` runs once per loop and (re)connects in the background, rate-limited by the PC-testable `RetryTimer`, so sampling and USB CSV output continue while the network is down.
+- The build uses `pico_cyw43_arch_lwip_threadsafe_background`. lwIP calls made from the main loop must be wrapped in `cyw43_arch_lwip_begin()/end()`. lwIP callbacks run in the background context and should only set `volatile` flags; do logging from `poll()`.
+- The lwIP settings are in the root `lwipopts.h`. `MQTT_OUTPUT_RINGBUF_SIZE` is raised to 1024 bytes because the default 256 is smaller than a multi-sensor payload.
+- MQTT topics: `irrigation/<MQTT_DEVICE_ID>/readings` (JSON) and `irrigation/<id>/status` (retained `online`, with `offline` as the last will). The broker is Mosquitto on the Raspberry Pi.
+- Network status goes to USB serial as lines starting with `# `, mixed in with the CSV rows.
+- A 10 s hardware watchdog reboots the Pico if the main loop stops running.
 
 Notes:
 - `MoistureSensor` holds a reference to its `AnalogInput`; inputs must outlive sensors.

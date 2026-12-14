@@ -33,6 +33,35 @@ project(irrigation_system C CXX ASM)
 # Initialise the Raspberry Pi Pico SDK
 pico_sdk_init()
 
+# --- Network settings (WiFi + MQTT broker) ---------------------------------
+# Read from the gitignored secrets.cmake (see secrets.cmake.example) or -D.
+include(${CMAKE_CURRENT_LIST_DIR}/secrets.cmake OPTIONAL)
+foreach(var WIFI_SSID WIFI_PASSWORD MQTT_BROKER MQTT_USER MQTT_PASSWORD)
+    if("${${var}}" STREQUAL "")
+        message(FATAL_ERROR "${var} is not set. Copy secrets.cmake.example to "
+                "secrets.cmake and fill it in.")
+    endif()
+endforeach()
+if(NOT DEFINED MQTT_DEVICE_ID)
+    set(MQTT_DEVICE_ID "pico1")
+endif()
+if(NOT DEFINED MQTT_BROKER_PORT)
+    set(MQTT_BROKER_PORT 1883)
+endif()
+if(NOT MQTT_BROKER MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$")
+    message(FATAL_ERROR "MQTT_BROKER must be an IPv4 address, got '${MQTT_BROKER}'")
+endif()
+if(NOT MQTT_DEVICE_ID MATCHES "^[A-Za-z0-9_-]+$")
+    message(FATAL_ERROR "MQTT_DEVICE_ID may only contain letters, digits, _ and -")
+endif()
+# Escape backslashes and quotes so any password works inside a C string.
+foreach(var WIFI_SSID WIFI_PASSWORD MQTT_USER MQTT_PASSWORD)
+    string(REPLACE "\\" "\\\\" escaped "${${var}}")
+    string(REPLACE "\"" "\\\"" escaped "${escaped}")
+    set(${var}_ESCAPED "${escaped}")
+endforeach()
+configure_file(NetworkConfig.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/NetworkConfig.h @ONLY)
+
 # Add executable. Default name is the project name, version 0.1
 
 add_executable(irrigation_system
@@ -41,6 +70,8 @@ add_executable(irrigation_system
         src/MoistureSensor.cpp
         src/CsvReporter.cpp
         src/JsonFormatter.cpp
+        src/WifiLink.cpp
+        src/MqttPublisher.cpp
         src/Fail.cpp
         )
 
@@ -59,11 +90,15 @@ target_link_libraries(irrigation_system
 target_include_directories(irrigation_system PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}
         ${CMAKE_CURRENT_LIST_DIR}/include
+        ${CMAKE_CURRENT_BINARY_DIR}/generated
 )
 
 # Add any user requested libraries
 target_link_libraries(irrigation_system
         hardware_adc
+        hardware_watchdog
+        pico_cyw43_arch_lwip_threadsafe_background
+        pico_lwip_mqtt
         )
 
 pico_add_extra_outputs(irrigation_system)

@@ -20,6 +20,7 @@ add_executable(unit_tests
         test_CsvReporter.cpp
         test_RoundedAverage.cpp
         test_JsonFormatter.cpp
+        test_RetryTimer.cpp
         FailHost.cpp
         # Platform-neutral sources under test
         ${PROJECT_ROOT}/src/MoistureSensor.cpp

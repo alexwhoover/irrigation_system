@@ -25,6 +25,9 @@ CMakeFiles/
 CMakeUserPresets.json
 compile_commands.json
 
+# WiFi / MQTT credentials (copy secrets.cmake.example)
+secrets.cmake
+
 # Docs (kept locally, not versioned)
 docs/
 

@@ -1,14 +1,24 @@
+#include <cstdio>
 #include <vector>
 
+#include "hardware/watchdog.h"
 #include "pico/stdlib.h"
 
 #include "CsvReporter.hpp"
+#include "JsonFormatter.hpp"
 #include "MoistureSensor.hpp"
+#include "MqttPublisher.hpp"
+#include "NetworkConfig.h"  // generated from secrets.cmake
 #include "PicoAdcInput.hpp"
 #include "PlantProfiles.hpp"
+#include "WifiLink.hpp"
 
 namespace {
 constexpr uint32_t kSampleIntervalMs = 5000;
+
+// Reboot if the main loop stops running (e.g. a hang in the network stack).
+// Must comfortably exceed one loop iteration (kSampleIntervalMs + work).
+constexpr uint32_t kWatchdogTimeoutMs = 10000;
 
 // Calibration voltages: dry = sensor held in air, wet = sensor in water.
 // Measured ranges were dry 2.725-2.733 V and wet 1.165-1.185 V; these are
@@ -19,6 +29,15 @@ constexpr float kWetVoltage = 1.175f;
 
 int main() {
     stdio_init_all();
+
+    if (watchdog_caused_reboot()) {
+        std::printf("# watchdog reboot\n");
+    }
+
+    // Network: joins WiFi and connects to the broker in the background.
+    WifiLink wifi(WIFI_SSID, WIFI_PASSWORD);
+    MqttPublisher mqtt({MQTT_BROKER, MQTT_BROKER_PORT, MQTT_DEVICE_ID, MQTT_USER, MQTT_PASSWORD});
+    const std::string readingsTopic = mqtt.topic("readings");
 
     // Hardware inputs (sensor AOUT -> GPxx, sensor VCC -> 3V3, GND -> GND).
     PicoAdcInput adc0(26);
@@ -36,20 +55,32 @@ int main() {
     std::vector<MoistureReading> readings(sensors.size());
     bool wasConnected = false;
 
+    watchdog_enable(kWatchdogTimeoutMs, true /* pause while debugging */);
+
     while (true) {
         // (Re)print the CSV header whenever a serial monitor connects, so
-        // every capture starts with column names.
-        const bool connected = stdio_usb_connected();
-        if (connected && !wasConnected) {
+        // every capture starts with column names. Status lines starting with
+        // "# " (wifi/mqtt) are interleaved as CSV comments.
+        const bool usbConnected = stdio_usb_connected();
+        if (usbConnected && !wasConnected) {
             reporter.printHeader(sensors);
         }
-        wasConnected = connected;
+        wasConnected = usbConnected;
 
         for (size_t i = 0; i < sensors.size(); ++i) {
             readings[i] = sensors[i].read();
         }
-        reporter.printRow(to_ms_since_boot(get_absolute_time()), readings);
+        const uint32_t nowMs = to_ms_since_boot(get_absolute_time());
+        reporter.printRow(nowMs, readings);
 
+        const bool networkUp = wifi.poll(nowMs);
+        mqtt.poll(nowMs, networkUp);
+        if (mqtt.connected() &&
+            !mqtt.publish(readingsTopic, formatReadingsJson(nowMs, sensors, readings))) {
+            std::printf("# mqtt: publish failed\n");
+        }
+
+        watchdog_update();
         sleep_ms(kSampleIntervalMs);
     }
 }
